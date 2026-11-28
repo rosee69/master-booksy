@@ -23,6 +23,18 @@ class MasterRepository(BaseRepository):
 
         return self._to_entity(master_model)
 
+    async def get_by_id_for_update(self, master_id: UUID) -> Master | None:
+        """Get and lock a master row until the transaction ends."""
+        result = await self.session.execute(
+            select(MasterModel).where(MasterModel.id == master_id).with_for_update()
+        )
+        master_model = result.scalar_one_or_none()
+
+        if master_model is None:
+            return None
+
+        return self._to_entity(master_model)
+
     async def get_by_user_id(self, user_id: UUID) -> Master | None:
         result = await self.session.execute(
             select(MasterModel).where(MasterModel.user_id == user_id)
