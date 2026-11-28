@@ -92,9 +92,7 @@ async def test_confirm_appointment_changes_pending_to_confirmed():
     appointment = make_appointment()
     service, repositories = make_service_under_test(appointment)
 
-    confirmed_appointment = make_appointment(
-        AppointmentStatus.CONFIRMED
-    )
+    confirmed_appointment = make_appointment(AppointmentStatus.CONFIRMED)
     repositories["appointment"].update.return_value = confirmed_appointment
 
     result = await service.confirm_appointment(
@@ -103,9 +101,7 @@ async def test_confirm_appointment_changes_pending_to_confirmed():
     )
 
     assert result.status == AppointmentStatus.CONFIRMED
-    repositories["master"].get_by_id_for_update.assert_awaited_once_with(
-        MASTER_ID
-    )
+    repositories["master"].get_by_id_for_update.assert_awaited_once_with(MASTER_ID)
     repositories["appointment"].update.assert_awaited_once()
 
 
@@ -114,9 +110,7 @@ async def test_complete_appointment_changes_confirmed_to_completed():
     appointment = make_appointment(AppointmentStatus.CONFIRMED)
     service, repositories = make_service_under_test(appointment)
 
-    completed_appointment = make_appointment(
-        AppointmentStatus.COMPLETED
-    )
+    completed_appointment = make_appointment(AppointmentStatus.COMPLETED)
     repositories["appointment"].update.return_value = completed_appointment
 
     result = await service.complete_appointment(
@@ -125,9 +119,7 @@ async def test_complete_appointment_changes_confirmed_to_completed():
     )
 
     assert result.status == AppointmentStatus.COMPLETED
-    repositories["master"].get_by_id_for_update.assert_awaited_once_with(
-        MASTER_ID
-    )
+    repositories["master"].get_by_id_for_update.assert_awaited_once_with(MASTER_ID)
     repositories["appointment"].update.assert_awaited_once()
 
 
