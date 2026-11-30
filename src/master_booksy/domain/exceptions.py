@@ -20,3 +20,23 @@ class MasterServiceMismatchError(DomainError):
 
 class InvalidAppointmentStateError(DomainError):
     """Raised when an appointment cannot transition to the requested state."""
+
+
+class EmailAlreadyRegisteredError(DomainError):
+    """Raised when an email address is already registered."""
+
+
+class ServiceAlreadyExistsError(DomainError):
+    """Raised when a service with the same name already exists."""
+
+
+class ServiceNotFoundError(DomainError):
+    """Raised when a service does not exist."""
+
+
+class MasterNotFoundError(DomainError):
+    """Raised when a master does not exist."""
+
+
+class ScheduleAlreadyExistsError(DomainError):
+    """Raised when an identical schedule already exists."""

@@ -10,7 +10,9 @@ class SqlAlchemyUnitOfWork:
         self._session = session
 
     async def __aenter__(self) -> "SqlAlchemyUnitOfWork":
-        await self._session.begin()
+        if not self._session.in_transaction():
+            await self._session.begin()
+
         return self
 
     async def __aexit__(
