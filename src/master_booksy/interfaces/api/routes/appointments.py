@@ -61,10 +61,7 @@ async def get_client_appointments(
             date_to=date_to,
             status=appointment_status,
         )
-        return [
-            to_appointment_response(appointment)
-            for appointment in appointments
-        ]
+        return [to_appointment_response(appointment) for appointment in appointments]
 
     except ValueError as exc:
         raise HTTPException(

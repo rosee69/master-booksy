@@ -1,4 +1,3 @@
-
 from datetime import date, datetime, time, timedelta
 from typing import Protocol
 from uuid import UUID, uuid4
@@ -161,9 +160,7 @@ class AppointmentService:
             )
 
             if service is None:
-                raise MasterServiceMismatchError(
-                    "The service is not available for this master."
-                )
+                raise MasterServiceMismatchError("The service is not available for this master.")
 
             await self.availability_service.validate_slot(
                 master_id=master_id,
@@ -271,9 +268,7 @@ class AppointmentService:
             ):
                 raise InvalidAppointmentStateError("This appointment cannot be rescheduled.")
 
-            services = await self.service_repository.get_active_by_master_id(
-                appointment.master_id
-            )
+            services = await self.service_repository.get_active_by_master_id(appointment.master_id)
 
             service = next(
                 (item for item in services if item.id == appointment.service_id),
@@ -281,9 +276,7 @@ class AppointmentService:
             )
 
             if service is None:
-                raise MasterServiceMismatchError(
-                    "The service is not available for this master."
-                )
+                raise MasterServiceMismatchError("The service is not available for this master.")
 
             await self.availability_service.validate_slot(
                 master_id=appointment.master_id,
@@ -303,9 +296,7 @@ class AppointmentService:
                 price_at_booking=appointment.price_at_booking,
             )
 
-            updated_appointment = await self.appointment_repository.update(
-                rescheduled_appointment
-            )
+            updated_appointment = await self.appointment_repository.update(rescheduled_appointment)
 
             if updated_appointment is None:
                 raise DomainError("Appointment could not be updated.")

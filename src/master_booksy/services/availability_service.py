@@ -93,9 +93,7 @@ class AvailabilityService:
         service = next((item for item in services if item.id == service_id), None)
 
         if service is None:
-            raise MasterServiceMismatchError(
-                "The service is not available for this master."
-            )
+            raise MasterServiceMismatchError("The service is not available for this master.")
 
         schedules = await self.schedule_repository.get_by_master_and_weekday(
             master_id,
@@ -198,9 +196,7 @@ class AvailabilityService:
         service = next((item for item in services if item.id == service_id), None)
 
         if service is None:
-            raise MasterServiceMismatchError(
-                "The service is not available for this master."
-            )
+            raise MasterServiceMismatchError("The service is not available for this master.")
 
         schedules = await self.schedule_repository.get_by_master_and_weekday(
             master_id,
@@ -277,9 +273,7 @@ class AvailabilityService:
                 appointment.starts_at.astimezone(self.timezone),
                 appointment.ends_at.astimezone(self.timezone),
             ):
-                raise SlotUnavailableError(
-                    "The requested appointment slot is already occupied."
-                )
+                raise SlotUnavailableError("The requested appointment slot is already occupied.")
 
     @staticmethod
     def _overlaps(

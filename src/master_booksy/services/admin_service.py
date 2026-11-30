@@ -104,9 +104,7 @@ class AdminService:
         """Create a master account and profile."""
 
         if await self.user_repository.exists_by_email(email):
-            raise EmailAlreadyRegisteredError(
-                "A user with this email address already exists."
-            )
+            raise EmailAlreadyRegisteredError("A user with this email address already exists.")
 
         async with self.unit_of_work:
             user = User(
@@ -141,9 +139,7 @@ class AdminService:
         """Create a salon service."""
 
         if await self.service_repository.exists_by_name(name):
-            raise ServiceAlreadyExistsError(
-                "A service with this name already exists."
-            )
+            raise ServiceAlreadyExistsError("A service with this name already exists.")
 
         service = Service(
             id=uuid4(),
