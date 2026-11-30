@@ -1,8 +1,9 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
+from master_booksy.config import settings
 from master_booksy.domain.exceptions import (
     EmailAlreadyRegisteredError,
     MasterNotFoundError,
@@ -207,6 +208,44 @@ async def get_master_time_offs(
 ) -> list[TimeOffResponse]:
     items = await service.get_master_time_offs(master_id)
     return [TimeOffResponse.model_validate(item) for item in items]
+
+
+@router.post(
+    "/masters/{master_id}/time-offs/import-ical",
+    response_model=list[TimeOffResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def import_master_time_offs(
+    master_id: UUID,
+    _: CurrentAdmin,
+    service: Annotated[AdminService, Depends(get_admin_service)],
+    file: Annotated[UploadFile, File()],
+) -> list[TimeOffResponse]:
+    if not file.filename or not file.filename.lower().endswith(".ics"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Only .ics files are supported.",
+        )
+
+    content = await file.read()
+
+    try:
+        items = await service.import_ical(
+            master_id=master_id,
+            content=content,
+            timezone=settings.timezone,
+        )
+        return [TimeOffResponse.model_validate(item) for item in items]
+    except MasterNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
 
 
 @router.post(
