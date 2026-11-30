@@ -33,13 +33,23 @@ class AppointmentRepository(BaseRepository):
     async def get_by_client_id(
         self,
         client_id: UUID,
+        period_start: datetime | None = None,
+        period_end: datetime | None = None,
+        status: AppointmentStatus | None = None,
     ) -> list[Appointment]:
-        """Get all appointments belonging to a client."""
-        result = await self.session.execute(
-            select(AppointmentModel)
-            .where(AppointmentModel.client_id == client_id)
-            .order_by(AppointmentModel.starts_at)
-        )
+        """Get a client's appointments with optional filters."""
+        query = select(AppointmentModel).where(AppointmentModel.client_id == client_id)
+
+        if period_start is not None:
+            query = query.where(AppointmentModel.starts_at >= period_start)
+
+        if period_end is not None:
+            query = query.where(AppointmentModel.starts_at < period_end)
+
+        if status is not None:
+            query = query.where(AppointmentModel.status == status)
+
+        result = await self.session.execute(query.order_by(AppointmentModel.starts_at))
         models = result.scalars().all()
 
         return [self._to_entity(model) for model in models]

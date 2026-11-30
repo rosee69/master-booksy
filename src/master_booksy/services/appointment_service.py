@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Protocol
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -12,7 +12,6 @@ from master_booksy.domain.exceptions import (
     DomainError,
     InvalidAppointmentStateError,
     MasterServiceMismatchError,
-    SlotUnavailableError,
 )
 from master_booksy.services.availability_service import AvailabilityService
 from master_booksy.services.unit_of_work import UnitOfWork
@@ -35,6 +34,21 @@ class ServiceRepositoryProtocol(Protocol):
 
 class AppointmentRepositoryProtocol(Protocol):
     async def get_by_id(self, appointment_id: UUID) -> Appointment | None: ...
+
+    async def get_by_master_and_period(
+        self,
+        master_id: UUID,
+        period_start: datetime,
+        period_end: datetime,
+    ) -> list[Appointment]: ...
+
+    async def get_by_client_id(
+        self,
+        client_id: UUID,
+        period_start: datetime | None = None,
+        period_end: datetime | None = None,
+        status: AppointmentStatus | None = None,
+    ) -> list[Appointment]: ...
 
     async def create(self, appointment: Appointment) -> Appointment: ...
 
@@ -61,6 +75,57 @@ class AppointmentService:
         self.availability_service = availability_service
         self.unit_of_work = unit_of_work
         self.timezone = ZoneInfo(timezone)
+
+    async def get_client_appointments(
+        self,
+        client_id: UUID,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        status: AppointmentStatus | None = None,
+    ) -> list[Appointment]:
+        """Get a client's appointments with optional date and status filters."""
+
+        if date_from is not None and date_to is not None and date_from > date_to:
+            raise ValueError("The start date cannot be later than the end date.")
+
+        period_start = (
+            datetime.combine(date_from, time.min, tzinfo=self.timezone)
+            if date_from is not None
+            else None
+        )
+
+        period_end = (
+            datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=self.timezone)
+            if date_to is not None
+            else None
+        )
+
+        return await self.appointment_repository.get_by_client_id(
+            client_id=client_id,
+            period_start=period_start,
+            period_end=period_end,
+            status=status,
+        )
+
+    async def get_master_appointments(
+        self,
+        master_id: UUID,
+        target_date: date,
+    ) -> list[Appointment]:
+        """Get a master's appointments for a specific date."""
+
+        period_start = datetime.combine(
+            target_date,
+            time.min,
+            tzinfo=self.timezone,
+        )
+        period_end = period_start + timedelta(days=1)
+
+        return await self.appointment_repository.get_by_master_and_period(
+            master_id=master_id,
+            period_start=period_start,
+            period_end=period_end,
+        )
 
     async def create_appointment(
         self,
@@ -97,14 +162,11 @@ class AppointmentService:
             if service is None:
                 raise MasterServiceMismatchError("The service is not available for this master.")
 
-            available_slots = await self.availability_service.get_available_slots(
+            await self.availability_service.validate_slot(
                 master_id=master_id,
                 service_id=service_id,
-                target_date=local_starts_at.date(),
+                starts_at=local_starts_at,
             )
-
-            if local_starts_at not in available_slots:
-                raise SlotUnavailableError("The requested appointment slot is unavailable.")
 
             appointment = Appointment(
                 id=uuid4(),
@@ -216,15 +278,12 @@ class AppointmentService:
             if service is None:
                 raise MasterServiceMismatchError("The service is not available for this master.")
 
-            available_slots = await self.availability_service.get_available_slots(
+            await self.availability_service.validate_slot(
                 master_id=appointment.master_id,
                 service_id=appointment.service_id,
-                target_date=local_starts_at.date(),
+                starts_at=local_starts_at,
                 exclude_appointment_id=appointment.id,
             )
-
-            if local_starts_at not in available_slots:
-                raise SlotUnavailableError("The requested appointment slot is unavailable.")
 
             rescheduled_appointment = Appointment(
                 id=appointment.id,
