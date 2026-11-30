@@ -19,6 +19,7 @@ dependencies = [
     "email-validator>=2.2",
     "icalendar>=6.1",
     "apscheduler>=3.11",
+    "python-multipart>=0.0.20",
 ]
 
 [project.optional-dependencies]
