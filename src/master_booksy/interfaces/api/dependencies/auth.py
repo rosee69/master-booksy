@@ -68,6 +68,10 @@ def require_role(*roles: UserRole) -> Callable[..., Awaitable[User]]:
 
     return role_checker
 
+CurrentAdmin = Annotated[
+    User,
+    Depends(require_role(UserRole.ADMIN)),
+]
 
 async def get_current_client(
     user: CurrentUser,
