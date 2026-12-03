@@ -221,6 +221,7 @@ class AppointmentService:
                 ends_at=appointment.ends_at,
                 status=AppointmentStatus.CANCELLED,
                 price_at_booking=appointment.price_at_booking,
+                reminder_sent_at=appointment.reminder_sent_at,
             )
 
             updated_appointment = await self.appointment_repository.update(cancelled_appointment)
@@ -341,6 +342,7 @@ class AppointmentService:
                 ends_at=appointment.ends_at,
                 status=AppointmentStatus.CONFIRMED,
                 price_at_booking=appointment.price_at_booking,
+                reminder_sent_at=appointment.reminder_sent_at,
             )
 
             updated_appointment = await self.appointment_repository.update(confirmed_appointment)
@@ -388,6 +390,7 @@ class AppointmentService:
                 ends_at=appointment.ends_at,
                 status=AppointmentStatus.COMPLETED,
                 price_at_booking=appointment.price_at_booking,
+                reminder_sent_at=appointment.reminder_sent_at,
             )
 
             updated_appointment = await self.appointment_repository.update(completed_appointment)

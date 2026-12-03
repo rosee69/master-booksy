@@ -82,3 +82,9 @@ class AppointmentModel(Base):
         default=0,
         nullable=False,
     )
+
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+    )
