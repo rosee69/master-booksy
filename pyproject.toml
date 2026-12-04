@@ -9,6 +9,7 @@ description = "Online appointment booking system for a professional beauty salon
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "opentelemetry-api==1.45.2",
     "uvicorn[standard]>=0.34",
     "sqlalchemy[asyncio]>=2.0",
     "asyncpg>=0.30",
