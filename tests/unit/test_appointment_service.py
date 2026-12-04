@@ -213,6 +213,4 @@ async def test_reschedule_appointment_resets_reminder_timestamp():
 
     assert reschedule_record.appointment_id == APPOINTMENT_ID
     assert reschedule_record.old_starts_at == original_appointment.starts_at
-    assert reschedule_record.new_starts_at == datetime(
-        2026, 12, 5, 11, 0, tzinfo=TZ
-)
+    assert reschedule_record.new_starts_at == datetime(2026, 12, 5, 11, 0, tzinfo=TZ)
