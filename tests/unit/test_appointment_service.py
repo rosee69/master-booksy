@@ -8,6 +8,7 @@ import pytest
 
 from master_booksy.domain.entities.appointment import Appointment
 from master_booksy.domain.entities.master import Master
+from master_booksy.domain.entities.service import Service
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
 from master_booksy.domain.exceptions import (
     DomainError,
@@ -59,6 +60,7 @@ def make_service_under_test(
     client_repository = AsyncMock()
     service_repository = AsyncMock()
     appointment_repository = AsyncMock()
+    reschedule_repository = AsyncMock()
     availability_service = AsyncMock()
 
     master_repository.get_by_id_for_update.return_value = Master(
@@ -76,12 +78,14 @@ def make_service_under_test(
         service_repository=service_repository,
         appointment_repository=appointment_repository,
         availability_service=availability_service,
+        reschedule_repository=reschedule_repository,
         unit_of_work=FakeUnitOfWork(),
     )
 
     repositories = {
         "master": master_repository,
         "appointment": appointment_repository,
+        "reschedule": reschedule_repository,
     }
 
     return service, repositories
@@ -150,3 +154,63 @@ async def test_complete_appointment_rejects_pending_appointment():
         )
 
     repositories["appointment"].update.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reschedule_appointment_resets_reminder_timestamp():
+    original_appointment = make_appointment(AppointmentStatus.CONFIRMED)
+
+    original_appointment = Appointment(
+        id=original_appointment.id,
+        client_id=original_appointment.client_id,
+        master_id=original_appointment.master_id,
+        service_id=original_appointment.service_id,
+        starts_at=original_appointment.starts_at,
+        ends_at=original_appointment.ends_at,
+        status=original_appointment.status,
+        price_at_booking=original_appointment.price_at_booking,
+        reminder_sent_at=datetime(2026, 11, 29, 9, 0, tzinfo=TZ),
+    )
+
+    service, repositories = make_service_under_test(original_appointment)
+
+    service.service_repository.get_active_by_master_id.return_value = [
+        Service(
+            id=SERVICE_ID,
+            name="Haircut",
+            duration_minutes=60,
+            price=500,
+        )
+    ]
+
+    updated_appointment = Appointment(
+        id=APPOINTMENT_ID,
+        client_id=CLIENT_ID,
+        master_id=MASTER_ID,
+        service_id=SERVICE_ID,
+        starts_at=datetime(2026, 12, 5, 11, 0, tzinfo=TZ),
+        ends_at=datetime(2026, 12, 5, 12, 0, tzinfo=TZ),
+        status=AppointmentStatus.CONFIRMED,
+        price_at_booking=500,
+    )
+
+    repositories["appointment"].update.return_value = updated_appointment
+
+    result = await service.reschedule_appointment(
+        appointment_id=APPOINTMENT_ID,
+        client_id=CLIENT_ID,
+        new_starts_at=datetime(2026, 12, 5, 11, 0, tzinfo=TZ),
+    )
+
+    assert result.starts_at == datetime(2026, 12, 5, 11, 0, tzinfo=TZ)
+    assert result.ends_at == datetime(2026, 12, 5, 12, 0, tzinfo=TZ)
+    assert result.reminder_sent_at is None
+
+    repositories["appointment"].update.assert_awaited_once()
+    repositories["reschedule"].create.assert_awaited_once()
+
+    reschedule_record = repositories["reschedule"].create.await_args.args[0]
+
+    assert reschedule_record.appointment_id == APPOINTMENT_ID
+    assert reschedule_record.old_starts_at == original_appointment.starts_at
+    assert reschedule_record.new_starts_at == datetime(2026, 12, 5, 11, 0, tzinfo=TZ)

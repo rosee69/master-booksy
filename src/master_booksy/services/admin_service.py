@@ -16,6 +16,7 @@ from master_booksy.domain.exceptions import (
     ServiceAlreadyExistsError,
     ServiceNotFoundError,
 )
+from master_booksy.services.ical_service import parse_ical
 from master_booksy.services.unit_of_work import UnitOfWork
 
 
@@ -67,6 +68,13 @@ class TimeOffRepositoryProtocol(Protocol):
     async def get_by_id(self, time_off_id: UUID) -> TimeOff | None: ...
 
     async def get_by_master_id(self, master_id: UUID) -> list[TimeOff]: ...
+
+    async def get_by_master_and_period(
+        self,
+        master_id: UUID,
+        period_start: datetime,
+        period_end: datetime,
+    ) -> list[TimeOff]: ...
 
     async def create(self, time_off: TimeOff) -> TimeOff: ...
 
@@ -289,6 +297,45 @@ class AdminService:
     async def get_master_time_offs(self, master_id: UUID) -> list[TimeOff]:
         """Get all unavailable periods for a master."""
         return await self.time_off_repository.get_by_master_id(master_id)
+
+    async def import_ical(
+        self,
+        master_id: UUID,
+        content: bytes,
+        timezone: str,
+    ) -> list[TimeOff]:
+        """Import unavailable periods from an iCalendar file."""
+
+        if await self.master_repository.get_by_id(master_id) is None:
+            raise MasterNotFoundError("Master not found.")
+
+        time_offs = parse_ical(
+            content=content,
+            master_id=master_id,
+            timezone=timezone,
+        )
+
+        imported: list[TimeOff] = []
+
+        async with self.unit_of_work:
+            for time_off in time_offs:
+                existing = await self.time_off_repository.get_by_master_and_period(
+                    master_id,
+                    time_off.starts_at,
+                    time_off.ends_at,
+                )
+
+                duplicate = any(
+                    item.starts_at == time_off.starts_at and item.ends_at == time_off.ends_at
+                    for item in existing
+                )
+
+                if duplicate:
+                    continue
+
+                imported.append(await self.time_off_repository.create(time_off))
+
+        return imported
 
     async def create_time_off(
         self,

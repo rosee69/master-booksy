@@ -111,6 +111,31 @@ class AppointmentRepository(BaseRepository):
 
         return [self._to_entity(model) for model in models]
 
+    async def get_appointments_for_reminders(
+        self,
+        period_start: datetime,
+        period_end: datetime,
+    ) -> list[Appointment]:
+        """Get appointments that need a reminder within the specified period."""
+        result = await self.session.execute(
+            select(AppointmentModel)
+            .where(
+                AppointmentModel.starts_at > period_start,
+                AppointmentModel.starts_at <= period_end,
+                AppointmentModel.reminder_sent_at.is_(None),
+                AppointmentModel.status.in_(
+                    [
+                        AppointmentStatus.PENDING,
+                        AppointmentStatus.CONFIRMED,
+                    ]
+                ),
+            )
+            .order_by(AppointmentModel.starts_at)
+        )
+        models = result.scalars().all()
+
+        return [self._to_entity(model) for model in models]
+
     async def create(self, appointment: Appointment) -> Appointment:
         """Create a new appointment."""
         model = AppointmentModel(
@@ -122,6 +147,7 @@ class AppointmentRepository(BaseRepository):
             ends_at=appointment.ends_at,
             status=appointment.status,
             price_at_booking=appointment.price_at_booking,
+            reminder_sent_at=appointment.reminder_sent_at,
         )
 
         self.session.add(model)
@@ -149,6 +175,7 @@ class AppointmentRepository(BaseRepository):
         model.ends_at = appointment.ends_at
         model.status = appointment.status
         model.price_at_booking = appointment.price_at_booking
+        model.reminder_sent_at = appointment.reminder_sent_at
 
         await self.session.flush()
 
@@ -166,4 +193,5 @@ class AppointmentRepository(BaseRepository):
             ends_at=model.ends_at,
             status=model.status,
             price_at_booking=model.price_at_booking,
+            reminder_sent_at=model.reminder_sent_at,
         )

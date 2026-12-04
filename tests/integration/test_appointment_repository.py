@@ -219,3 +219,83 @@ async def test_update_appointment(db_session):
         )
         is None
     )
+
+
+@pytest.mark.asyncio
+async def test_get_appointments_for_reminders(db_session):
+    repository = AppointmentRepository(db_session)
+    master, client, service = await create_test_data(db_session)
+
+    period_start = datetime(2026, 8, 10, 9, 0, tzinfo=BANGKOK_TZ)
+    period_end = datetime(2026, 8, 10, 12, 0, tzinfo=BANGKOK_TZ)
+
+    await create_test_appointment(
+        repository,
+        master.id,
+        client.id,
+        service.id,
+        starts_at=period_start,
+    )
+
+    pending = await create_test_appointment(
+        repository,
+        master.id,
+        client.id,
+        service.id,
+        starts_at=datetime(2026, 8, 10, 10, 0, tzinfo=BANGKOK_TZ),
+        status=AppointmentStatus.PENDING,
+    )
+
+    confirmed = await create_test_appointment(
+        repository,
+        master.id,
+        client.id,
+        service.id,
+        starts_at=datetime(2026, 8, 10, 11, 0, tzinfo=BANGKOK_TZ),
+        status=AppointmentStatus.CONFIRMED,
+    )
+
+    at_period_end = await create_test_appointment(
+        repository,
+        master.id,
+        client.id,
+        service.id,
+        starts_at=period_end,
+    )
+
+    await create_test_appointment(
+        repository,
+        master.id,
+        client.id,
+        service.id,
+        starts_at=datetime(2026, 8, 10, 11, 30, tzinfo=BANGKOK_TZ),
+        status=AppointmentStatus.CANCELLED,
+    )
+
+    already_reminded = Appointment(
+        id=uuid4(),
+        client_id=client.id,
+        master_id=master.id,
+        service_id=service.id,
+        starts_at=datetime(2026, 8, 10, 11, 45, tzinfo=BANGKOK_TZ),
+        ends_at=datetime(2026, 8, 10, 12, 45, tzinfo=BANGKOK_TZ),
+        status=AppointmentStatus.CONFIRMED,
+        price_at_booking=1200,
+        reminder_sent_at=datetime(2026, 8, 9, 11, 45, tzinfo=BANGKOK_TZ),
+    )
+    await repository.create(already_reminded)
+
+    await create_test_appointment(
+        repository,
+        master.id,
+        client.id,
+        service.id,
+        starts_at=datetime(2026, 8, 10, 12, 0, 1, tzinfo=BANGKOK_TZ),
+    )
+
+    result = await repository.get_appointments_for_reminders(
+        period_start,
+        period_end,
+    )
+
+    assert result == [pending, confirmed, at_period_end]

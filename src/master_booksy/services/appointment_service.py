@@ -4,6 +4,9 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from master_booksy.domain.entities.appointment import Appointment
+from master_booksy.domain.entities.appointment_reschedule import (
+    AppointmentReschedule,
+)
 from master_booksy.domain.entities.client import Client
 from master_booksy.domain.entities.master import Master
 from master_booksy.domain.entities.service import Service
@@ -55,6 +58,13 @@ class AppointmentRepositoryProtocol(Protocol):
     async def update(self, appointment: Appointment) -> Appointment | None: ...
 
 
+class AppointmentRescheduleRepositoryProtocol(Protocol):
+    async def create(
+        self,
+        reschedule: AppointmentReschedule,
+    ) -> AppointmentReschedule: ...
+
+
 class AppointmentService:
     """Service for managing appointments."""
 
@@ -65,6 +75,7 @@ class AppointmentService:
         service_repository: ServiceRepositoryProtocol,
         appointment_repository: AppointmentRepositoryProtocol,
         availability_service: AvailabilityService,
+        reschedule_repository: "AppointmentRescheduleRepositoryProtocol",
         unit_of_work: UnitOfWork,
         timezone: str = "Asia/Bangkok",
     ) -> None:
@@ -73,6 +84,7 @@ class AppointmentService:
         self.service_repository = service_repository
         self.appointment_repository = appointment_repository
         self.availability_service = availability_service
+        self.reschedule_repository = reschedule_repository
         self.unit_of_work = unit_of_work
         self.timezone = ZoneInfo(timezone)
 
@@ -221,6 +233,7 @@ class AppointmentService:
                 ends_at=appointment.ends_at,
                 status=AppointmentStatus.CANCELLED,
                 price_at_booking=appointment.price_at_booking,
+                reminder_sent_at=appointment.reminder_sent_at,
             )
 
             updated_appointment = await self.appointment_repository.update(cancelled_appointment)
@@ -285,6 +298,9 @@ class AppointmentService:
                 exclude_appointment_id=appointment.id,
             )
 
+            if appointment.starts_at == local_starts_at:
+                raise ValueError("New appointment time must differ from the current time.")
+
             rescheduled_appointment = Appointment(
                 id=appointment.id,
                 client_id=appointment.client_id,
@@ -300,6 +316,16 @@ class AppointmentService:
 
             if updated_appointment is None:
                 raise DomainError("Appointment could not be updated.")
+
+            reschedule = AppointmentReschedule(
+                id=uuid4(),
+                appointment_id=appointment.id,
+                old_starts_at=appointment.starts_at,
+                new_starts_at=local_starts_at,
+                rescheduled_at=datetime.now(self.timezone),
+            )
+
+            await self.reschedule_repository.create(reschedule)
 
             return updated_appointment
 
@@ -341,6 +367,7 @@ class AppointmentService:
                 ends_at=appointment.ends_at,
                 status=AppointmentStatus.CONFIRMED,
                 price_at_booking=appointment.price_at_booking,
+                reminder_sent_at=appointment.reminder_sent_at,
             )
 
             updated_appointment = await self.appointment_repository.update(confirmed_appointment)
@@ -388,6 +415,7 @@ class AppointmentService:
                 ends_at=appointment.ends_at,
                 status=AppointmentStatus.COMPLETED,
                 price_at_booking=appointment.price_at_booking,
+                reminder_sent_at=appointment.reminder_sent_at,
             )
 
             updated_appointment = await self.appointment_repository.update(completed_appointment)

@@ -17,6 +17,7 @@ class Appointment:
     ends_at: datetime
     status: AppointmentStatus = AppointmentStatus.PENDING
     price_at_booking: int = 0
+    reminder_sent_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if self.starts_at >= self.ends_at:
@@ -30,3 +31,7 @@ class Appointment:
 
         if self.price_at_booking < 0:
             raise ValueError("Appointment price must be non-negative.")
+
+        if self.reminder_sent_at is not None:
+            if self.reminder_sent_at.tzinfo is None or self.reminder_sent_at.utcoffset() is None:
+                raise ValueError("Reminder timestamp must be timezone-aware.")
