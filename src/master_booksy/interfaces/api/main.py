@@ -23,6 +23,7 @@ from master_booksy.interfaces.api.routes.auth import router as auth_router
 from master_booksy.interfaces.api.routes.masters import router as masters_router
 from master_booksy.interfaces.api.routes.slots import router as slots_router
 from master_booksy.services.reminder_service import ReminderService
+from master_booksy.interfaces.api.routes.analytics import router as analytics_router
 
 
 async def send_appointment_reminders() -> None:
@@ -80,7 +81,7 @@ app.include_router(appointments_router, prefix="/api/v1")
 app.include_router(slots_router, prefix="/api/v1")
 app.include_router(masters_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
-
+app.include_router(analytics_router, prefix="/api/v1")
 
 @app.get("/health", tags=["Health"])
 async def health_check() -> dict[str, str]:

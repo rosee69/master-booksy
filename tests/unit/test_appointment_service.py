@@ -60,6 +60,7 @@ def make_service_under_test(
     client_repository = AsyncMock()
     service_repository = AsyncMock()
     appointment_repository = AsyncMock()
+    reschedule_repository = AsyncMock()
     availability_service = AsyncMock()
 
     master_repository.get_by_id_for_update.return_value = Master(
@@ -77,12 +78,14 @@ def make_service_under_test(
         service_repository=service_repository,
         appointment_repository=appointment_repository,
         availability_service=availability_service,
+        reschedule_repository=reschedule_repository,
         unit_of_work=FakeUnitOfWork(),
     )
 
     repositories = {
         "master": master_repository,
         "appointment": appointment_repository,
+        "reschedule": reschedule_repository,
     }
 
     return service, repositories
@@ -204,3 +207,12 @@ async def test_reschedule_appointment_resets_reminder_timestamp():
     assert result.reminder_sent_at is None
 
     repositories["appointment"].update.assert_awaited_once()
+    repositories["reschedule"].create.assert_awaited_once()
+
+    reschedule_record = repositories["reschedule"].create.await_args.args[0]
+
+    assert reschedule_record.appointment_id == APPOINTMENT_ID
+    assert reschedule_record.old_starts_at == original_appointment.starts_at
+    assert reschedule_record.new_starts_at == datetime(
+        2026, 12, 5, 11, 0, tzinfo=TZ
+)
