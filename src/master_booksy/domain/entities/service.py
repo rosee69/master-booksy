@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from master_booksy.domain.enums.service_category import ServiceCategory
+
 
 @dataclass(frozen=True, slots=True)
 class Service:
@@ -8,6 +10,7 @@ class Service:
 
     id: UUID
     name: str
+    category: ServiceCategory
     duration_minutes: int
     price: int
     description: str | None = None

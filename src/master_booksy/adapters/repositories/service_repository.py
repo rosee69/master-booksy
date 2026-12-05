@@ -65,6 +65,7 @@ class ServiceRepository(BaseRepository):
         service_model = ServiceModel(
             id=service.id,
             name=service.name,
+            category=service.category,
             description=service.description,
             duration_minutes=service.duration_minutes,
             price=service.price,
@@ -85,6 +86,7 @@ class ServiceRepository(BaseRepository):
             return None
 
         service_model.name = service.name
+        service_model.category = service.category
         service_model.description = service.description
         service_model.duration_minutes = service.duration_minutes
         service_model.price = service.price
@@ -119,6 +121,7 @@ class ServiceRepository(BaseRepository):
         return Service(
             id=service_model.id,
             name=service_model.name,
+            category=service_model.category,
             duration_minutes=service_model.duration_minutes,
             price=service_model.price,
             description=service_model.description,

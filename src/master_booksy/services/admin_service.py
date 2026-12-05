@@ -8,6 +8,7 @@ from master_booksy.domain.entities.schedule import Schedule
 from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.time_off import TimeOff
 from master_booksy.domain.entities.user import User
+from master_booksy.domain.enums.service_category import ServiceCategory
 from master_booksy.domain.enums.user_role import UserRole
 from master_booksy.domain.exceptions import (
     EmailAlreadyRegisteredError,
@@ -112,7 +113,9 @@ class AdminService:
         """Create a master account and profile."""
 
         if await self.user_repository.exists_by_email(email):
-            raise EmailAlreadyRegisteredError("A user with this email address already exists.")
+            raise EmailAlreadyRegisteredError(
+                "A user with this email address already exists."
+            )
 
         async with self.unit_of_work:
             user = User(
@@ -140,6 +143,7 @@ class AdminService:
     async def create_service(
         self,
         name: str,
+        category: ServiceCategory,
         duration_minutes: int,
         price: int,
         description: str | None = None,
@@ -147,11 +151,14 @@ class AdminService:
         """Create a salon service."""
 
         if await self.service_repository.exists_by_name(name):
-            raise ServiceAlreadyExistsError("A service with this name already exists.")
+            raise ServiceAlreadyExistsError(
+                "A service with this name already exists."
+            )
 
         service = Service(
             id=uuid4(),
             name=name,
+            category=category,
             duration_minutes=duration_minutes,
             price=price,
             description=description,
@@ -164,6 +171,7 @@ class AdminService:
         self,
         service_id: UUID,
         name: str,
+        category: ServiceCategory,
         duration_minutes: int,
         price: int,
         description: str | None = None,
@@ -178,6 +186,7 @@ class AdminService:
         updated_service = Service(
             id=service.id,
             name=name,
+            category=category,
             duration_minutes=duration_minutes,
             price=price,
             description=description,
@@ -326,7 +335,8 @@ class AdminService:
                 )
 
                 duplicate = any(
-                    item.starts_at == time_off.starts_at and item.ends_at == time_off.ends_at
+                    item.starts_at == time_off.starts_at
+                    and item.ends_at == time_off.ends_at
                     for item in existing
                 )
 
