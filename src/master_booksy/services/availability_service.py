@@ -167,11 +167,7 @@ class AvailabilityService:
                     for appointment in active_appointments
                 )
 
-                if (
-                    slot_start > now
-                    and not has_time_off
-                    and not has_appointment
-                ):
+                if slot_start > now and not has_time_off and not has_appointment:
                     available_slots.append(slot_start)
 
                 slot_start += timedelta(minutes=self.slot_interval_minutes)
@@ -194,9 +190,7 @@ class AvailabilityService:
         target_date = local_starts_at.date()
 
         if local_starts_at <= datetime.now(self.timezone):
-           raise AppointmentInPastError(
-               "Cannot create an appointment in the past."
-    )
+            raise AppointmentInPastError("Cannot create an appointment in the past.")
 
         master = await self.master_repository.get_by_id(master_id)
 

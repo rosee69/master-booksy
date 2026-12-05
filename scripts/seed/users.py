@@ -22,9 +22,7 @@ async def seed_users(
     for master_data in MASTERS:
         email = master_data["email"]
 
-        result = await session.execute(
-            select(UserModel).where(UserModel.email == email)
-        )
+        result = await session.execute(select(UserModel).where(UserModel.email == email))
         user = result.scalar_one_or_none()
 
         if user is None:
@@ -38,18 +36,11 @@ async def seed_users(
             await session.flush()
 
         elif user.role != UserRole.MASTER:
-            raise ValueError(
-                f"Email {email} is already registered "
-                f"with role {user.role}."
-            )
+            raise ValueError(f"Email {email} is already registered with role {user.role}.")
 
         user.is_active = True
 
-        result = await session.execute(
-            select(MasterModel).where(
-                MasterModel.user_id == user.id
-            )
-        )
+        result = await session.execute(select(MasterModel).where(MasterModel.user_id == user.id))
         master = result.scalar_one_or_none()
 
         if master is None:
@@ -71,9 +62,7 @@ async def seed_users(
     for client_data in CLIENTS:
         email = client_data["email"]
 
-        result = await session.execute(
-            select(UserModel).where(UserModel.email == email)
-        )
+        result = await session.execute(select(UserModel).where(UserModel.email == email))
         user = result.scalar_one_or_none()
 
         if user is None:
@@ -87,18 +76,11 @@ async def seed_users(
             await session.flush()
 
         elif user.role != UserRole.CLIENT:
-            raise ValueError(
-                f"Email {email} is already registered "
-                f"with role {user.role}."
-            )
+            raise ValueError(f"Email {email} is already registered with role {user.role}.")
 
         user.is_active = True
 
-        result = await session.execute(
-            select(ClientModel).where(
-                ClientModel.user_id == user.id
-            )
-        )
+        result = await session.execute(select(ClientModel).where(ClientModel.user_id == user.id))
         client = result.scalar_one_or_none()
 
         if client is None:

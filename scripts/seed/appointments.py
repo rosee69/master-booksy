@@ -52,17 +52,12 @@ async def seed_appointments(
     if not clients:
         raise ValueError("No clients are available for seed appointments.")
 
-    masters_by_category = {
-        item["email"]: item["category"]
-        for item in MASTERS
-    }
+    masters_by_category = {item["email"]: item["category"] for item in MASTERS}
 
     schedules_by_master: dict[str, list[dict]] = {}
 
     for schedule in SCHEDULES:
-        schedules_by_master.setdefault(
-            schedule["master_email"], []
-        ).append(schedule)
+        schedules_by_master.setdefault(schedule["master_email"], []).append(schedule)
 
     master_emails = list(masters_by_category)
     client_list = list(clients.values())
@@ -79,18 +74,12 @@ async def seed_appointments(
         category = masters_by_category[master_email]
 
         category_services = sorted(
-            [
-                service
-                for service in services.values()
-                if service.category == category
-            ],
+            [service for service in services.values() if service.category == category],
             key=lambda service: service.name,
         )
 
         if not category_services:
-            raise ValueError(
-                f"No services found for master {master_email}."
-            )
+            raise ValueError(f"No services found for master {master_email}.")
 
         service = category_services[index % len(category_services)]
         client = client_list[index % len(client_list)]
@@ -123,11 +112,7 @@ async def seed_appointments(
             AppointmentStatus.CANCELLED,
         )
 
-        date_offsets = (
-            range(-1, -31, -1)
-            if is_past
-            else range(1, 31)
-        )
+        date_offsets = range(-1, -31, -1) if is_past else range(1, 31)
 
         selected_appointment = None
 
@@ -168,9 +153,7 @@ async def seed_appointments(
             )
             existing_time_offs = time_off_result.scalars().all()
 
-            duration = timedelta(
-                minutes=service.duration_minutes
-            )
+            duration = timedelta(minutes=service.duration_minutes)
 
             for schedule in matching_schedules:
                 slot_start = datetime.combine(
@@ -188,8 +171,7 @@ async def seed_appointments(
                     slot_end = slot_start + duration
 
                     has_time_off = any(
-                        slot_start < time_off.ends_at
-                        and slot_end > time_off.starts_at
+                        slot_start < time_off.ends_at and slot_end > time_off.starts_at
                         for time_off in existing_time_offs
                     )
 
@@ -227,10 +209,7 @@ async def seed_appointments(
                 break
 
         if selected_appointment is None:
-            raise ValueError(
-                f"Could not create appointment {index + 1} "
-                f"for master {master_email}."
-            )
+            raise ValueError(f"Could not create appointment {index + 1} for master {master_email}.")
 
         created.append(selected_appointment)
 

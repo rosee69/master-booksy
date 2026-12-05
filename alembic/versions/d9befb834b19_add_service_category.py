@@ -1,4 +1,4 @@
-﻿"""add service category
+"""add service category
 
 Revision ID: d9befb834b19
 Revises: 8e66415ed6aa

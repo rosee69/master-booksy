@@ -21,15 +21,10 @@ async def seed_schedules(
 
     for schedule_data in SCHEDULES:
         if schedule_data["master_email"] not in masters:
-            raise ValueError(
-                f"Master with email "
-                f"{schedule_data['master_email']} was not found."
-            )
+            raise ValueError(f"Master with email {schedule_data['master_email']} was not found.")
 
     result = await session.execute(
-        select(ScheduleModel).where(
-            ScheduleModel.master_id.in_(master_ids)
-        )
+        select(ScheduleModel).where(ScheduleModel.master_id.in_(master_ids))
     )
     existing_schedules = result.scalars().all()
 
@@ -87,16 +82,12 @@ async def seed_schedules(
     await session.flush()
 
     result = await session.execute(
-        select(ScheduleModel).where(
-            ScheduleModel.master_id.in_(master_ids)
-        )
+        select(ScheduleModel).where(ScheduleModel.master_id.in_(master_ids))
     )
 
     for schedule in result.scalars().all():
         master_email = next(
-            email
-            for email, master in masters.items()
-            if master.id == schedule.master_id
+            email for email, master in masters.items() if master.id == schedule.master_id
         )
         seeded_schedules.setdefault(master_email, []).append(schedule)
 

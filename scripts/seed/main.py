@@ -48,10 +48,7 @@ async def seed_database() -> None:
             print(f"Masters: {len(masters)}")
             print(f"Clients: {len(clients)}")
             print(f"Services: {len(services)}")
-            print(
-                "Schedules: "
-                f"{sum(len(items) for items in schedules.values())}"
-            )
+            print(f"Schedules: {sum(len(items) for items in schedules.values())}")
             print(f"Appointments: {len(appointments)}")
 
     finally:

@@ -29,9 +29,7 @@ async def seed_services(
     # Create or update services and assign matching masters.
     for service_data in SERVICES:
         result = await session.execute(
-            select(ServiceModel).where(
-                ServiceModel.name == service_data["name"]
-            )
+            select(ServiceModel).where(ServiceModel.name == service_data["name"])
         )
         service = result.scalar_one_or_none()
 
@@ -61,16 +59,12 @@ async def seed_services(
                     master_id=master.id,
                     service_id=service.id,
                 )
-                .on_conflict_do_nothing(
-                    index_elements=["master_id", "service_id"]
-                )
+                .on_conflict_do_nothing(index_elements=["master_id", "service_id"])
             )
             await session.execute(statement)
 
     # Synchronize existing assignments.
-    seeded_service_ids = [
-        service.id for service in seeded_services.values()
-    ]
+    seeded_service_ids = [service.id for service in seeded_services.values()]
     seeded_master_ids = [
         master.id
         for category_masters in masters_by_category.values()
