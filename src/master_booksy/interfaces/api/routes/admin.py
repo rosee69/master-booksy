@@ -75,6 +75,7 @@ async def create_service(
     try:
         item = await service.create_service(
             name=data.name,
+            category=data.category,
             duration_minutes=data.duration_minutes,
             price=data.price,
             description=data.description,
@@ -95,6 +96,7 @@ async def update_service(
         item = await service.update_service(
             service_id=service_id,
             name=data.name,
+            category=data.category,
             duration_minutes=data.duration_minutes,
             price=data.price,
             description=data.description,

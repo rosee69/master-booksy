@@ -6,6 +6,10 @@ class SlotUnavailableError(DomainError):
     """Raised when the requested time slot is unavailable."""
 
 
+class AppointmentInPastError(DomainError):
+    """Raised when an appointment is scheduled in the past."""
+
+
 class OutsideWorkingHoursError(DomainError):
     """Raised when an appointment is outside the master's working hours."""
 

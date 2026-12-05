@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from master_booksy.domain.entities.appointment import Appointment
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
 from master_booksy.domain.exceptions import (
+    AppointmentInPastError,
     DomainError,
     InvalidAppointmentStateError,
     MasterServiceMismatchError,
@@ -92,6 +93,7 @@ async def create_appointment(
         return to_appointment_response(appointment)
 
     except (
+        AppointmentInPastError,
         OutsideWorkingHoursError,
         ScheduleExceptionError,
         MasterServiceMismatchError,
@@ -172,6 +174,7 @@ async def reschedule_appointment(
         return to_appointment_response(appointment)
 
     except (
+        AppointmentInPastError,
         OutsideWorkingHoursError,
         ScheduleExceptionError,
         MasterServiceMismatchError,

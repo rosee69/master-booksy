@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from master_booksy.domain.enums.service_category import ServiceCategory
+
 
 class MasterCreate(BaseModel):
     email: EmailStr
@@ -23,6 +25,7 @@ class MasterResponse(BaseModel):
 
 class ServiceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
+    category: ServiceCategory
     duration_minutes: int = Field(gt=0)
     price: int = Field(ge=0)
     description: str | None = None
@@ -30,6 +33,7 @@ class ServiceCreate(BaseModel):
 
 class ServiceUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
+    category: ServiceCategory
     duration_minutes: int = Field(gt=0)
     price: int = Field(ge=0)
     description: str | None = None
@@ -40,6 +44,7 @@ class ServiceResponse(BaseModel):
 
     id: UUID
     name: str
+    category: ServiceCategory
     duration_minutes: int
     price: int
     description: str | None

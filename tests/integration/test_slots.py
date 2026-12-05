@@ -1,5 +1,5 @@
 from collections.abc import AsyncGenerator
-from datetime import date, time
+from datetime import date, time, timedelta
 from uuid import uuid4
 
 import pytest
@@ -17,6 +17,7 @@ from master_booksy.domain.entities.master import Master
 from master_booksy.domain.entities.schedule import Schedule
 from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.user import User
+from master_booksy.domain.enums.service_category import ServiceCategory
 from master_booksy.domain.enums.user_role import UserRole
 from master_booksy.interfaces.api.dependencies.database import get_db_session
 from master_booksy.interfaces.api.main import app
@@ -62,6 +63,7 @@ async def test_get_available_slots(
     service = Service(
         id=uuid4(),
         name="Haircut",
+        category=ServiceCategory.HAIR_ATELIER,
         duration_minutes=60,
         price=500,
     )
@@ -83,12 +85,16 @@ async def test_get_available_slots(
     )
     await ScheduleRepository(db_session).create(schedule)
 
+    today = date.today()
+    days_until_monday = (7 - today.weekday()) % 7 or 7
+    target_date = today + timedelta(days=days_until_monday)
+
     response = await api_client.get(
         "/api/v1/slots",
         params={
             "master": str(master.id),
             "service": str(service.id),
-            "date": date(2026, 11, 30).isoformat(),
+            "date": target_date.isoformat(),
         },
     )
 

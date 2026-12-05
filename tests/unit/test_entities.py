@@ -13,6 +13,7 @@ from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.time_off import TimeOff
 from master_booksy.domain.entities.user import User
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
+from master_booksy.domain.enums.service_category import ServiceCategory
 from master_booksy.domain.enums.user_role import UserRole
 
 
@@ -51,10 +52,12 @@ def test_service_creation() -> None:
     service = Service(
         id=uuid4(),
         name="Luxury Haircut & Styling",
+        category=ServiceCategory.HAIR_ATELIER,
         duration_minutes=60,
         price=120,
     )
 
+    assert service.category == ServiceCategory.HAIR_ATELIER
     assert service.duration_minutes == 60
     assert service.price == 120
 
@@ -75,6 +78,7 @@ def test_service_rejects_invalid_values(
         Service(
             id=uuid4(),
             name="Luxury Haircut & Styling",
+            category=ServiceCategory.HAIR_ATELIER,
             duration_minutes=duration,
             price=price,
         )

@@ -16,6 +16,7 @@ from master_booksy.adapters.repositories.user_repository import UserRepository
 from master_booksy.domain.entities.master import Master
 from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.user import User
+from master_booksy.domain.enums.service_category import ServiceCategory
 from master_booksy.domain.enums.user_role import UserRole
 
 
@@ -25,10 +26,12 @@ async def create_test_service(
     duration_minutes: int = 60,
     price: int = 500,
     is_active: bool = True,
+    category: ServiceCategory = ServiceCategory.HAIR_ATELIER,
 ) -> Service:
     service = Service(
         id=uuid4(),
         name=name,
+        category=category,
         duration_minutes=duration_minutes,
         price=price,
         is_active=is_active,
@@ -76,6 +79,7 @@ async def test_create_service(db_session):
     service = Service(
         id=uuid4(),
         name="Haircut",
+        category=ServiceCategory.HAIR_ATELIER,
         duration_minutes=60,
         price=500,
         description="Professional haircut.",
@@ -112,12 +116,14 @@ async def test_get_all_services(db_session):
     first_service = await create_test_service(
         repository,
         name="Haircut",
+        category=ServiceCategory.HAIR_ATELIER,
     )
     second_service = await create_test_service(
         repository,
         name="Manicure",
         duration_minutes=90,
         price=700,
+        category=ServiceCategory.NAIL_STUDIO,
     )
 
     services = await repository.get_all()
@@ -134,6 +140,7 @@ async def test_get_active_services(db_session):
     active_service = await create_test_service(
         repository,
         name="Haircut",
+        category=ServiceCategory.HAIR_ATELIER,
     )
     await create_test_service(
         repository,
@@ -171,6 +178,7 @@ async def test_get_active_services_by_master_id(db_session):
     active_service = await create_test_service(
         repository,
         name="Haircut",
+        category=ServiceCategory.HAIR_ATELIER,
     )
     await assign_service_to_master(
         db_session,
@@ -202,6 +210,7 @@ async def test_update_service(db_session):
     updated_service = Service(
         id=service.id,
         name="Updated haircut",
+        category=ServiceCategory.HAIR_ATELIER,
         duration_minutes=90,
         price=800,
         description="Updated description.",
@@ -219,6 +228,7 @@ async def test_update_service_returns_none_when_not_found(db_session):
     service = Service(
         id=uuid4(),
         name="Unknown service",
+        category=ServiceCategory.HAIR_ATELIER,
         duration_minutes=60,
         price=500,
     )

@@ -10,6 +10,7 @@ from master_booksy.domain.entities.appointment import Appointment
 from master_booksy.domain.entities.master import Master
 from master_booksy.domain.entities.service import Service
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
+from master_booksy.domain.enums.service_category import ServiceCategory
 from master_booksy.domain.exceptions import (
     DomainError,
     InvalidAppointmentStateError,
@@ -178,6 +179,7 @@ async def test_reschedule_appointment_resets_reminder_timestamp():
         Service(
             id=SERVICE_ID,
             name="Haircut",
+            category=ServiceCategory.HAIR_ATELIER,
             duration_minutes=60,
             price=500,
         )

@@ -10,6 +10,7 @@ from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.time_off import TimeOff
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
 from master_booksy.domain.exceptions import (
+    AppointmentInPastError,
     MasterServiceMismatchError,
     OutsideWorkingHoursError,
     ScheduleExceptionError,
@@ -127,6 +128,7 @@ class AvailabilityService:
 
         duration = timedelta(minutes=service.duration_minutes)
         available_slots: list[datetime] = []
+        now = datetime.now(self.timezone)
 
         for schedule in schedules:
             working_start = datetime.combine(
@@ -165,7 +167,7 @@ class AvailabilityService:
                     for appointment in active_appointments
                 )
 
-                if not has_time_off and not has_appointment:
+                if slot_start > now and not has_time_off and not has_appointment:
                     available_slots.append(slot_start)
 
                 slot_start += timedelta(minutes=self.slot_interval_minutes)
@@ -186,6 +188,9 @@ class AvailabilityService:
 
         local_starts_at = starts_at.astimezone(self.timezone)
         target_date = local_starts_at.date()
+
+        if local_starts_at <= datetime.now(self.timezone):
+            raise AppointmentInPastError("Cannot create an appointment in the past.")
 
         master = await self.master_repository.get_by_id(master_id)
 

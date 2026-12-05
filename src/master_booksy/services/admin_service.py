@@ -8,6 +8,7 @@ from master_booksy.domain.entities.schedule import Schedule
 from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.time_off import TimeOff
 from master_booksy.domain.entities.user import User
+from master_booksy.domain.enums.service_category import ServiceCategory
 from master_booksy.domain.enums.user_role import UserRole
 from master_booksy.domain.exceptions import (
     EmailAlreadyRegisteredError,
@@ -140,6 +141,7 @@ class AdminService:
     async def create_service(
         self,
         name: str,
+        category: ServiceCategory,
         duration_minutes: int,
         price: int,
         description: str | None = None,
@@ -152,6 +154,7 @@ class AdminService:
         service = Service(
             id=uuid4(),
             name=name,
+            category=category,
             duration_minutes=duration_minutes,
             price=price,
             description=description,
@@ -164,6 +167,7 @@ class AdminService:
         self,
         service_id: UUID,
         name: str,
+        category: ServiceCategory,
         duration_minutes: int,
         price: int,
         description: str | None = None,
@@ -178,6 +182,7 @@ class AdminService:
         updated_service = Service(
             id=service.id,
             name=name,
+            category=category,
             duration_minutes=duration_minutes,
             price=price,
             description=description,
