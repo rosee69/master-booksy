@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import datetime, time, timedelta
 from unittest.mock import AsyncMock
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -11,11 +11,15 @@ from master_booksy.domain.entities.schedule import Schedule
 from master_booksy.domain.entities.service import Service
 from master_booksy.domain.entities.time_off import TimeOff
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
-from master_booksy.domain.exceptions import MasterServiceMismatchError
+from master_booksy.domain.enums.service_category import ServiceCategory
+from master_booksy.domain.exceptions import (
+    AppointmentInPastError,
+    MasterServiceMismatchError,
+)
 from master_booksy.services.availability_service import AvailabilityService
 
 TZ = ZoneInfo("Asia/Bangkok")
-TARGET_DATE = date(2026, 11, 30)
+TARGET_DATE = datetime.now(TZ).date() + timedelta(days=7)
 
 MASTER_ID = uuid4()
 USER_ID = uuid4()
@@ -27,6 +31,7 @@ def make_service() -> Service:
     return Service(
         id=SERVICE_ID,
         name="Haircut",
+        category=ServiceCategory.HAIR_ATELIER,
         duration_minutes=60,
         price=500,
     )
@@ -243,3 +248,34 @@ async def test_get_available_slots_raises_error_for_unavailable_service():
             SERVICE_ID,
             TARGET_DATE,
         )
+
+
+@pytest.mark.asyncio
+async def test_get_available_slots_excludes_past_slots():
+    service, _ = make_service_under_test()
+
+    yesterday = datetime.now(TZ).date() - timedelta(days=1)
+
+    slots = await service.get_available_slots(
+        MASTER_ID,
+        SERVICE_ID,
+        yesterday,
+    )
+
+    assert slots == []
+
+
+@pytest.mark.asyncio
+async def test_validate_slot_rejects_past_appointment():
+    service, repositories = make_service_under_test()
+
+    past_time = datetime.now(TZ) - timedelta(hours=1)
+
+    with pytest.raises(AppointmentInPastError):
+        await service.validate_slot(
+            MASTER_ID,
+            SERVICE_ID,
+            past_time,
+        )
+
+    repositories["master"].get_by_id.assert_not_awaited()
