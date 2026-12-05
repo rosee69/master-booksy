@@ -1,5 +1,5 @@
 from scripts.seed.data import SCHEDULES
-from sqlalchemy import delete
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from master_booksy.adapters.database.models.master_model import MasterModel
@@ -10,7 +10,7 @@ async def seed_schedules(
     session: AsyncSession,
     masters: dict[str, MasterModel],
 ) -> dict[str, list[ScheduleModel]]:
-    """Replace existing schedules with the studio seed schedule."""
+    """Synchronize studio schedules without unnecessary recreation."""
 
     seeded_schedules: dict[str, list[ScheduleModel]] = {}
 
@@ -26,15 +26,52 @@ async def seed_schedules(
                 f"{schedule_data['master_email']} was not found."
             )
 
-    await session.execute(
-        delete(ScheduleModel).where(
+    result = await session.execute(
+        select(ScheduleModel).where(
             ScheduleModel.master_id.in_(master_ids)
         )
     )
+    existing_schedules = result.scalars().all()
+
+    desired_schedules = {
+        (
+            masters[item["master_email"]].id,
+            item["weekday"],
+            item["opens_at"],
+            item["closes_at"],
+        )
+        for item in SCHEDULES
+    }
+
+    existing_keys = set()
+
+    for schedule in existing_schedules:
+        key = (
+            schedule.master_id,
+            schedule.weekday,
+            schedule.opens_at,
+            schedule.closes_at,
+        )
+
+        if key in desired_schedules and key not in existing_keys:
+            existing_keys.add(key)
+            continue
+
+        await session.delete(schedule)
 
     for schedule_data in SCHEDULES:
         master_email = schedule_data["master_email"]
         master = masters[master_email]
+
+        key = (
+            master.id,
+            schedule_data["weekday"],
+            schedule_data["opens_at"],
+            schedule_data["closes_at"],
+        )
+
+        if key in existing_keys:
+            continue
 
         schedule = ScheduleModel(
             master_id=master.id,
@@ -44,9 +81,23 @@ async def seed_schedules(
         )
 
         session.add(schedule)
+        existing_keys.add(key)
         seeded_schedules.setdefault(master_email, []).append(schedule)
 
     await session.flush()
 
-    return seeded_schedules
+    result = await session.execute(
+        select(ScheduleModel).where(
+            ScheduleModel.master_id.in_(master_ids)
+        )
+    )
 
+    for schedule in result.scalars().all():
+        master_email = next(
+            email
+            for email, master in masters.items()
+            if master.id == schedule.master_id
+        )
+        seeded_schedules.setdefault(master_email, []).append(schedule)
+
+    return seeded_schedules

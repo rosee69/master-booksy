@@ -11,6 +11,7 @@ from master_booksy.adapters.database.models.appointment_model import (
 from master_booksy.adapters.database.models.client_model import ClientModel
 from master_booksy.adapters.database.models.master_model import MasterModel
 from master_booksy.adapters.database.models.service_model import ServiceModel
+from master_booksy.adapters.database.models.time_off_model import TimeOffModel
 from master_booksy.domain.enums.appointment_status import AppointmentStatus
 
 
@@ -94,6 +95,29 @@ async def seed_appointments(
         service = category_services[index % len(category_services)]
         client = client_list[index % len(client_list)]
 
+        # Reuse an existing seed appointment regardless of its
+        # current status or date.
+        existing_result = await session.execute(
+            select(AppointmentModel).where(
+                AppointmentModel.master_id == master.id,
+                AppointmentModel.client_id == client.id,
+                AppointmentModel.service_id == service.id,
+            )
+        )
+        matching_appointments = existing_result.scalars().all()
+
+        if len(matching_appointments) > 1:
+            raise ValueError(
+                "Multiple appointments found for seed scenario: "
+                f"master={master_email}, "
+                f"client_id={client.id}, "
+                f"service={service.name}."
+            )
+
+        if matching_appointments:
+            created.append(matching_appointments[0])
+            continue
+
         is_past = status in (
             AppointmentStatus.COMPLETED,
             AppointmentStatus.CANCELLED,
@@ -135,6 +159,15 @@ async def seed_appointments(
             )
             existing_appointments = result.scalars().all()
 
+            time_off_result = await session.execute(
+                select(TimeOffModel).where(
+                    TimeOffModel.master_id == master.id,
+                    TimeOffModel.starts_at < day_end,
+                    TimeOffModel.ends_at > day_start,
+                )
+            )
+            existing_time_offs = time_off_result.scalars().all()
+
             duration = timedelta(
                 minutes=service.duration_minutes
             )
@@ -154,20 +187,15 @@ async def seed_appointments(
                 while slot_start + duration <= working_end:
                     slot_end = slot_start + duration
 
-                    exact_existing = next(
-                        (
-                            appointment
-                            for appointment in existing_appointments
-                            if appointment.client_id == client.id
-                            and appointment.service_id == service.id
-                            and appointment.starts_at == slot_start
-                        ),
-                        None,
+                    has_time_off = any(
+                        slot_start < time_off.ends_at
+                        and slot_end > time_off.starts_at
+                        for time_off in existing_time_offs
                     )
 
-                    if exact_existing is not None:
-                        selected_appointment = exact_existing
-                        break
+                    if has_time_off:
+                        slot_start += timedelta(minutes=15)
+                        continue
 
                     has_conflict = any(
                         appointment.status != AppointmentStatus.CANCELLED

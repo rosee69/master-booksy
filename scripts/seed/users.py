@@ -12,15 +12,13 @@ from master_booksy.domain.enums.user_role import UserRole
 async def seed_users(
     session: AsyncSession,
 ) -> tuple[dict[str, MasterModel], dict[str, ClientModel]]:
-    """Create seed users and their master/client profiles."""
+    """Create or synchronize seed users and their profiles."""
 
     password_hash = hash_password(SEED_PASSWORD)
 
     masters: dict[str, MasterModel] = {}
     clients: dict[str, ClientModel] = {}
 
-    # CREATE MASTER ACCOUNTS AND PROFILES
-  
     for master_data in MASTERS:
         email = master_data["email"]
 
@@ -45,6 +43,8 @@ async def seed_users(
                 f"with role {user.role}."
             )
 
+        user.is_active = True
+
         result = await session.execute(
             select(MasterModel).where(
                 MasterModel.user_id == user.id
@@ -61,10 +61,12 @@ async def seed_users(
             )
             session.add(master)
             await session.flush()
+        else:
+            master.display_name = master_data["display_name"]
+            master.bio = master_data["bio"]
+            master.is_active = True
 
         masters[email] = master
-
-    # CREATE CLIENT ACCOUNTS AND PROFILES
 
     for client_data in CLIENTS:
         email = client_data["email"]
@@ -90,6 +92,8 @@ async def seed_users(
                 f"with role {user.role}."
             )
 
+        user.is_active = True
+
         result = await session.execute(
             select(ClientModel).where(
                 ClientModel.user_id == user.id
@@ -105,6 +109,9 @@ async def seed_users(
             )
             session.add(client)
             await session.flush()
+        else:
+            client.full_name = client_data["full_name"]
+            client.phone = client_data["phone"]
 
         clients[email] = client
 

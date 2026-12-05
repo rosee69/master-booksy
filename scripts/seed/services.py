@@ -1,5 +1,5 @@
 from scripts.seed.data import MASTERS, SERVICES
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,9 +14,9 @@ async def seed_services(
     session: AsyncSession,
     masters: dict[str, MasterModel],
 ) -> dict[str, ServiceModel]:
-    """Create or update studio services and assign them to matching masters."""
+    """Create or update studio services and synchronize master assignments."""
 
-    masters_by_category: dict = {}
+    masters_by_category: dict[str, list[MasterModel]] = {}
 
     for master_data in MASTERS:
         master = masters[master_data["email"]]
@@ -26,6 +26,7 @@ async def seed_services(
 
     seeded_services: dict[str, ServiceModel] = {}
 
+    # Create or update services and assign matching masters.
     for service_data in SERVICES:
         result = await session.execute(
             select(ServiceModel).where(
@@ -65,5 +66,44 @@ async def seed_services(
                 )
             )
             await session.execute(statement)
+
+    # Synchronize existing assignments.
+    seeded_service_ids = [
+        service.id for service in seeded_services.values()
+    ]
+    seeded_master_ids = [
+        master.id
+        for category_masters in masters_by_category.values()
+        for master in category_masters
+    ]
+
+    desired_pairs = {
+        (master.id, seeded_services[service_data["name"]].id)
+        for service_data in SERVICES
+        for master in masters_by_category.get(
+            service_data["category"],
+            [],
+        )
+    }
+
+    if seeded_service_ids and seeded_master_ids:
+        result = await session.execute(
+            select(
+                master_services.c.master_id,
+                master_services.c.service_id,
+            ).where(
+                master_services.c.master_id.in_(seeded_master_ids),
+                master_services.c.service_id.in_(seeded_service_ids),
+            )
+        )
+
+        for master_id, service_id in result.all():
+            if (master_id, service_id) not in desired_pairs:
+                await session.execute(
+                    delete(master_services).where(
+                        master_services.c.master_id == master_id,
+                        master_services.c.service_id == service_id,
+                    )
+                )
 
     return seeded_services
