@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml README.md alembic.ini./
+COPY pyproject.toml README.md alembic.ini ./
 COPY src ./src
 COPY alembic ./alembic
 
